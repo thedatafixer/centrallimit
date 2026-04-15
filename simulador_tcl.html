@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador — Teorema Central del Límite</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.13);
+    --text: #1a1a18;
+    --muted: #7a7870;
+    --accent: #1a6e3c;
+    --accent-bg: rgba(26,110,60,0.08);
+    --accent-border: rgba(26,110,60,0.25);
+    --accent2: #1a56a0;
+    --accent2-bg: rgba(26,86,160,0.07);
+    --accent2-border: rgba(26,86,160,0.25);
+    --accent3: #b84e1a;
+    --accent3-bg: rgba(184,78,26,0.08);
+    --accent3-border: rgba(184,78,26,0.25);
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 2rem 1.5rem;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border2);
+    padding-bottom: 1.25rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .header-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(1.3rem, 3vw, 1.8rem);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    flex: 1;
+    min-width: 200px;
+  }
+
+  h1 em { font-style: normal; color: var(--accent); font-weight: 500; }
+
+  /* CONTROLES */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
+
+  .control-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+  }
+
+  .control-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+    display: block;
+  }
+
+  .dist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  .dist-btn {
+    background: transparent;
+    border: 0.5px solid var(--border2);
+    border-radius: 6px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+  }
+
+  .dist-btn:hover { border-color: var(--accent); color: var(--text); background: var(--accent-bg); }
+  .dist-btn.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 3px;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  .slider-val {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--accent);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  .normal-indicator { display: flex; align-items: center; gap: 8px; margin-top: 0.8rem; }
+  .indicator-dot { width: 8px; height: 8px; border-radius: 50%; transition: background 0.4s; flex-shrink: 0; }
+  .indicator-text { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+
+  .sim-btn {
+    display: block;
+    width: 100%;
+    background: var(--accent-bg);
+    border: 0.5px solid var(--accent-border);
+    border-radius: 8px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 1.25rem;
+    letter-spacing: 0.04em;
+  }
+
+  .sim-btn:hover { background: rgba(26,110,60,0.14); border-color: rgba(26,110,60,0.5); }
+  .sim-btn:active { transform: scale(0.99); }
+
+  /* STATS */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    text-align: center;
+  }
+
+  .stat-card.hl-blue { border-color: var(--accent2-border); background: var(--accent2-bg); }
+
+  .stat-val { font-family: var(--mono); font-size: 19px; font-weight: 400; color: var(--text); margin-bottom: 3px; }
+  .stat-card.hl-blue .stat-val { color: var(--accent2); }
+  .stat-lbl { font-size: 11px; color: var(--muted); letter-spacing: 0.03em; }
+
+  /* GRÁFICOS */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  @media (max-width: 600px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: 10px;
+    padding: 1rem 1.25rem 1.25rem;
+  }
+
+  .chart-title {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .chart-badge { font-size: 10px; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.06em; font-family: var(--mono); }
+  .badge-pop { background: var(--accent3-bg); color: var(--accent3); border: 0.5px solid var(--accent3-border); }
+  .badge-mean { background: var(--accent2-bg); color: var(--accent2); border: 0.5px solid var(--accent2-border); }
+
+  .chart-wrap { position: relative; height: 190px; }
+
+  .tcl-note {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-left: 2.5px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 0.9rem 1.1rem;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .tcl-note strong { color: var(--text); font-weight: 500; }
+  .tcl-note .formula { font-family: var(--mono); color: var(--accent2); font-size: 13px; display: block; margin-top: 0.4rem; }
+
+  footer {
+    padding-top: 1rem;
+    border-top: 0.5px solid var(--border2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .footer-text { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="header-tag">Estadística · TCL</span>
+  <h1>Teorema Central del <em>Límite</em></h1>
+</header>
+
+<!-- CONTROLES -->
+<div class="controls">
+  <div class="control-card">
+    <span class="control-label">Distribución de origen</span>
+    <div class="dist-grid">
+      <button class="dist-btn active" data-dist="uniform">Uniforme</button>
+      <button class="dist-btn" data-dist="exp">Exponencial</button>
+      <button class="dist-btn" data-dist="bimodal">Bimodal</button>
+      <button class="dist-btn" data-dist="normal">Normal</button>
+    </div>
+  </div>
+  <div class="control-card">
+    <span class="control-label">Tamaño de muestra <span style="color:var(--accent);font-weight:500">n</span></span>
+    <div class="slider-row">
+      <input type="range" id="nslider" min="1" max="50" value="5" step="1">
+      <span class="slider-val" id="nval">5</span>
+    </div>
+    <div class="normal-indicator">
+      <div class="indicator-dot" id="norm-dot" style="background:#aaa"></div>
+      <span class="indicator-text" id="norm-text">—</span>
+    </div>
+  </div>
+</div>
+
+<button class="sim-btn" id="simBtn">↺ &nbsp;Nueva simulación &nbsp;(5 000 muestras)</button>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-val" id="sv-mu">—</div>
+    <div class="stat-lbl">μ simulada</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" id="sv-sigma">—</div>
+    <div class="stat-lbl">σ simulada</div>
+  </div>
+  <div class="stat-card hl-blue">
+    <div class="stat-val" id="sv-se">—</div>
+    <div class="stat-lbl">σ/√n (error estándar)</div>
+  </div>
+</div>
+
+<!-- GRÁFICOS -->
+<div class="charts-grid">
+  <div class="chart-card">
+    <div class="chart-title">
+      Distribución de la población
+      <span class="chart-badge badge-pop">ORIGEN</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="c1" role="img" aria-label="Histograma de la distribución de la población">Distribución de la población.</canvas>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">
+      <span id="lbl2">Distribución de X̄ (n = 5)</span>
+      <span class="chart-badge badge-mean">MEDIAS</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="c2" role="img" aria-label="Distribución muestral de la media">Distribución muestral de la media.</canvas>
+    </div>
+  </div>
+</div>
+
+<div class="tcl-note">
+  <strong>¿Qué estás viendo?</strong> — La distribución de la derecha muestra cómo se distribuyen las medias de 5 000 muestras independientes de tamaño <code style="font-family:var(--mono);color:var(--accent)">n</code>. Sin importar la forma de la población (izquierda), al aumentar <code style="font-family:var(--mono);color:var(--accent)">n</code> la distribución de X̄ converge a una campana normal.
+  <span class="formula">X̄ ~ N(μ, σ/√n) &nbsp;cuando n → ∞ &nbsp;·&nbsp; En la práctica: n ≥ 30</span>
+</div>
+
+<footer>
+  <span class="footer-text">N = 5 000 muestras por simulación</span>
+  <span class="footer-text">TCL · Distribución muestral de X̄</span>
+</footer>
+
+<script>
+let ch1, ch2, currentDist = 'uniform';
+
+const SIGMA = { uniform: 2.887, exp: 3.000, bimodal: 2.887, normal: 2.000 };
+
+function sample(dist) {
+  switch (dist) {
+    case 'uniform': return Math.random() * 10;
+    case 'exp': return -Math.log(1 - Math.random()) * 3;
+    case 'bimodal': return Math.random() < 0.5
+      ? (Math.random() * 2 + 1)
+      : (Math.random() * 2 + 7);
+    case 'normal': {
+      let u = 0, v = 0;
+      while (!u) u = Math.random();
+      while (!v) v = Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) * 2 + 5;
+    }
+  }
+}
+
+function hist(data, bins) {
+  const mn = Math.min(...data), mx = Math.max(...data), w = (mx - mn) / bins;
+  const counts = Array(bins).fill(0), labels = [];
+  for (const v of data) {
+    const i = Math.min(Math.floor((v - mn) / w), bins - 1);
+    counts[i]++;
+  }
+  for (let i = 0; i < bins; i++) labels.push((mn + i * w + w / 2).toFixed(2));
+  return { counts, labels };
+}
+
+function mean(a) { return a.reduce((s, v) => s + v, 0) / a.length; }
+function std(a) {
+  const m = mean(a);
+  return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length);
+}
+
+function chartCfg(h, color, borderCol) {
+  return {
+    type: 'bar',
+    data: {
+      labels: h.labels,
+      datasets: [{ data: h.counts, backgroundColor: color, borderColor: borderCol, borderWidth: 0.5, borderRadius: 2, label: '' }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 280 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#ffffff',
+          borderColor: 'rgba(0,0,0,0.12)',
+          borderWidth: 0.5,
+          titleColor: '#1a1a18',
+          bodyColor: '#7a7870',
+          titleFont: { family: "'DM Mono', monospace", size: 11 },
+          bodyFont: { family: "'DM Mono', monospace", size: 11 },
+          callbacks: {
+            title: i => 'x ≈ ' + parseFloat(i[0].label).toFixed(2),
+            label: i => 'freq: ' + i.raw
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { maxTicksLimit: 7, font: { family: "'DM Mono', monospace", size: 10 }, color: '#9a9890' },
+          grid: { color: 'rgba(0,0,0,0.04)' },
+          border: { color: 'rgba(0,0,0,0.10)' }
+        },
+        y: { display: false }
+      }
+    }
+  };
+}
+
+function runSim() {
+  const n = +document.getElementById('nslider').value;
+  document.getElementById('nval').textContent = n;
+  document.getElementById('lbl2').textContent = 'Distribución de X̄  (n = ' + n + ')';
+
+  const N = 5000, pop = [], means = [];
+  for (let i = 0; i < N; i++) pop.push(sample(currentDist));
+  for (let i = 0; i < N; i++) {
+    let s = 0;
+    for (let j = 0; j < n; j++) s += sample(currentDist);
+    means.push(s / n);
+  }
+
+  const mu = mean(pop), sg = std(pop), se = SIGMA[currentDist] / Math.sqrt(n);
+
+  document.getElementById('sv-mu').textContent = mu.toFixed(2);
+  document.getElementById('sv-sigma').textContent = sg.toFixed(2);
+  document.getElementById('sv-se').textContent = se.toFixed(3);
+
+  const dot = document.getElementById('norm-dot');
+  const txt = document.getElementById('norm-text');
+  if (currentDist === 'normal') {
+    dot.style.background = '#1a6e3c'; txt.textContent = 'Normal exacta para todo n';
+  } else if (n >= 30) {
+    dot.style.background = '#1a6e3c'; txt.textContent = 'TCL activo — aproximación normal válida';
+  } else if (n >= 15) {
+    dot.style.background = '#b84e1a'; txt.textContent = 'Convergiendo... (recomendado n ≥ 30)';
+  } else {
+    dot.style.background = '#aaa'; txt.textContent = 'Aún no converge — aumentá n';
+  }
+
+  const h1 = hist(pop, 32), h2 = hist(means, 32);
+  if (ch1) ch1.destroy();
+  if (ch2) ch2.destroy();
+  ch1 = new Chart(document.getElementById('c1'), chartCfg(h1, 'rgba(184,78,26,0.35)', 'rgba(184,78,26,0.6)'));
+  ch2 = new Chart(document.getElementById('c2'), chartCfg(h2, 'rgba(26,86,160,0.30)', 'rgba(26,86,160,0.55)'));
+}
+
+document.querySelectorAll('.dist-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.dist-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentDist = btn.dataset.dist;
+    runSim();
+  });
+});
+
+document.getElementById('nslider').addEventListener('input', runSim);
+document.getElementById('simBtn').addEventListener('click', runSim);
+
+runSim();
+</script>
+</body>
+</html>
